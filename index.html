@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>目標ルーン獲得までの時間計算</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; transition: background 0.5s, color 0.5s; }
+  /* #content は最初から表示 */
+  #login { display: none; } /* login 部分は非表示 */
+  input[type="number"] { width: 100%; padding: 8px; margin-top: 10px; }
+  button { margin-top: 10px; padding: 8px; width: 100%; }
+  #error { color: red; margin-top: 10px; }
+  .section { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<!-- login 部分削除 -->
+
+<div id="content">
+  <h2>目標ルーン獲得までの時間計算</h2>
+
+  <button onclick="switchTheme()">テーマ切替（太陽／月）</button>
+
+  <div class="section">
+    <h3>太陽ルーン計算</h3>
+    <label>生成時間 t (秒): <input type="number" id="timeT_sun" /></label><br/><br/>
+    <label>生成個数 n (個): <input type="number" id="numN_sun" /></label><br/><br/>
+    <label>欲しい個数 y (個): <input type="number" id="wantY_sun" /></label><br/><br/>
+    <label>速度倍率 x: <input type="number" id="speedX_sun" /></label><br/><br/>
+    <button onclick="calculateTimeSun()">かかる時間を計算する</button>
+    <button onclick="reverseCalcSun()">必要な速度倍率を逆算する</button>
+    <h4>結果</h4>
+    <div id="result_sun"></div>
+
+    <hr>
+
+    <label>時間（時間単位）: <input type="number" id="hours_sun" /></label><br/>
+    <button onclick="calcProducedSun()">指定時間で生成できる個数を計算</button>
+    <div id="produced_sun_result"></div>
+  </div>
+
+  <div class="section">
+    <h3>月ルーン計算</h3>
+    <label>生成時間 t (秒): <input type="number" id="timeT_moon" /></label><br/><br/>
+    <label>生成個数 n (個): <input type="number" id="numN_moon" /></label><br/><br/>
+    <label>欲しい個数 y (個): <input type="number" id="wantY_moon" /></label><br/><br/>
+    <label>速度倍率 x: <input type="number" id="speedX_moon" /></label><br/><br/>
+    <button onclick="calculateTimeMoon()">かかる時間を計算する</button>
+    <button onclick="reverseCalcMoon()">必要な速度倍率を逆算する</button>
+    <h4>結果</h4>
+    <div id="result_moon"></div>
+
+    <hr>
+
+    <label>時間（時間単位）: <input type="number" id="hours_moon" /></label><br/>
+    <button onclick="calcProducedMoon()">指定時間で生成できる個数を計算</button>
+    <div id="produced_moon_result"></div>
+  </div>
+</div>
+
+<script>
+  // パスワードチェック関数削除
+
+  function calculateTime(t, n, y, x) {
+    return ((t / x) / 60 / n) * y / 60;
+  }
+
+  function reverseSpeed(t, n, y, targetHours) {
+    return (t * y) / (n * targetHours * 60 * 60);
+  }
+
+  // 太陽ルーン計算
+  function calculateTimeSun() {
+    const t = +document.getElementById("timeT_sun").value;
+    const n = +document.getElementById("numN_sun").value;
+    const y = +document.getElementById("wantY_sun").value;
+    const x = +document.getElementById("speedX_sun").value;
+
+    const timeHours = calculateTime(t, n, y, x);
+    document.getElementById("result_sun").textContent =
+      `かかる時間: ${timeHours.toFixed(4)} 時間 (約${(timeHours * 60).toFixed(2)}分)`;
+    saveInputs();
+  }
+
+  function reverseCalcSun() {
+    const t = +document.getElementById("timeT_sun").value;
+    const n = +document.getElementById("numN_sun").value;
+    const y = +document.getElementById("wantY_sun").value;
+    const targetHours = prompt("目標時間（時間単位）を入力してください:");
+
+    if (targetHours && !isNaN(targetHours)) {
+      const x = reverseSpeed(t, n, y, +targetHours);
+      document.getElementById("result_sun").textContent =
+        `必要な速度倍率: ${x.toFixed(2)}`;
+      saveInputs();
+    }
+  }
+
+  // 月ルーン計算
+  function calculateTimeMoon() {
+    const t = +document.getElementById("timeT_moon").value;
+    const n = +document.getElementById("numN_moon").value;
+    const y = +document.getElementById("wantY_moon").value;
+    const x = +document.getElementById("speedX_moon").value;
+
+    const timeHours = calculateTime(t, n, y, x);
+    document.getElementById("result_moon").textContent =
+      `かかる時間: ${timeHours.toFixed(4)} 時間 (約${(timeHours * 60).toFixed(2)}分)`;
+    saveInputs();
+  }
+
+  function reverseCalcMoon() {
+    const t = +document.getElementById("timeT_moon").value;
+    const n = +document.getElementById("numN_moon").value;
+    const y = +document.getElementById("wantY_moon").value;
+    const targetHours = prompt("目標時間（時間単位）を入力してください:");
+
+    if (targetHours && !isNaN(targetHours)) {
+      const x = reverseSpeed(t, n, y, +targetHours);
+      document.getElementById("result_moon").textContent =
+        `必要な速度倍率: ${x.toFixed(2)}`;
+      saveInputs();
+    }
+  }
+
+  // 指定時間で何個作れるか計算（共通関数）
+  function calcProduced(t, n, x, hours) {
+    if (hours <= 0) return 0;
+    const secondsAvailable = hours * 3600;
+    const loopTime = t / x;
+    const loops = secondsAvailable / loopTime;
+    return loops * n;
+  }
+
+  // 太陽ルーン用計算
+  function calcProducedSun() {
+    const t = +document.getElementById("timeT_sun").value;
+    const n = +document.getElementById("n").value;
+    const x = +document.getElementById("speedX_sun").value;
+    const hours = +document.getElementById("hours_sun").value;
+    if (!hours || hours <= 0) {
+      alert("正しい時間を入力してください");
+      return;
+    }
+    const produced = calcProduced(t, n, x, hours);
+    document.getElementById("produced_sun_result").textContent =
+      `指定時間で生成できる個数: ${produced.toFixed(2)} 個`;
+  }
+
+  // 月ルーン用計算
+  function calcProducedMoon() {
+    const t = +document.getElementById("timeT_moon").value;
+    const n = +document.getElementById("numN_moon").value;
+    const x = +document.getElementById("speedX_moon").value;
+    const hours = +document.getElementById("hours_moon").value;
+    if (!hours || hours <= 0) {
+      alert("正しい時間を入力してください");
+      return;
+    }
+    const produced = calcProduced(t, n, x, hours);
+    document.getElementById("produced_moon_result").textContent =
+      `指定時間で生成できる個数: ${produced.toFixed(2)} 個`;
+  }
+
+  // テーマ切替（太陽／月）
+  function switchTheme() {
+    const current = localStorage.getItem("theme") || "sun";
+    const newTheme = current === "sun" ? "moon" : "sun";
+    localStorage.setItem("theme", newTheme);
+    applyTheme();
+  }
+
+  function applyTheme() {
+    const theme = localStorage.getItem("theme") || "sun";
+    if (theme === "sun") {
+      document.body.style.background = "#fff8e1";
+      document.body.style.color = "#333";
+    } else {
+      document.body.style.background = "#1e1e2f";
+      document.body.style.color = "#f0f0ff";
+    }
+  }
+
+  // 入力値保存＆読み込み
+  function saveInputs() {
+    const fields = [
+      "timeT_sun", "numN_sun", "wantY_sun", "speedX_sun", "hours_sun",
+      "timeT_moon", "numN_moon", "wantY_moon", "speedX_moon", "hours_moon"
+    ];
+    fields.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) localStorage.setItem(id, el.value);
+    });
+  }
+
+  function loadInputs() {
+    const fields = [
+      "timeT_sun", "numN_sun", "wantY_sun", "speedX_sun", "hours_sun",
+      "timeT_moon", "numN_moon", "wantY_moon", "speedX_moon", "hours_moon"
+    ];
+    fields.forEach(id => {
+      const saved = localStorage.getItem(id);
+      if (saved !== null) document.getElementById(id).value = saved;
+    });
+  }
+
+  // ページ読み込み時に入力値とテーマ読み込み
+  window.onload = function() {
+    loadInputs();
+    applyTheme();
+  };
+</script>
+
+</body>
+</html>
